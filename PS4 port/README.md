@@ -12,7 +12,7 @@ Work on running XCX Recomp on a base PS4. **Nothing has run on a console yet.**
 | Shaders translated ahead of time | not started: without them the game is not expected to draw its graphics |
 | Vulkan (`runtime/platform/ps4_vk_loader.c`) | calls forwarded to the linked-in driver; not run |
 | Controller, audio, window (`runtime/platform/ps4_sdl.c`) | the 75 SDL3 functions the runtime uses; tested on a PC, not run on a PS4 |
-| Build and package (`tools/build_ps4.py`) | in progress: no package has been built with it yet |
+| Build and package (`tools/build_ps4.py`) | builds an installable package; never started on a console |
 
 ## Building
 
@@ -20,7 +20,9 @@ On Linux, with:
 
 - [ps4-kit](https://github.com/iHaiDeeZ/ps4-kit) (MIT) and its Mesa build (`gpu/build-mesa.sh`), which needs clang 21;
 - the [OpenOrbis toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain);
-- zstd, Opus and libvpx built as static libraries for the PS4, in `DEPS/lib`, their headers in `DEPS/include`;
+- zstd (with `-DZSTD_TRACE=0`), Opus and libvpx built as static libraries for the PS4, in `DEPS/lib`, their headers
+  in `DEPS/include`;
+- libssl 1.1, which the toolchain's PkgTool loads;
 - headers of SDL3, Vulkan Memory Allocator and Vulkan;
 - your own converted game code (`generated/<version>`) and a folder with `exefs/` and `romfs/`.
 
@@ -28,7 +30,7 @@ On Linux, with:
 python3 tools/build_ps4.py --generated generated/upd --game GAME --ps4-kit PS4KIT --openorbis OPENORBIS --ps4-build PSB --deps DEPS --include SDL3/include --include VMA/include --include PSB/src/mesa/include
 ```
 
-The script is meant to write the package to `build/ps4/pkg`. It holds your game's converted code and `exefs`: keep it to yourself.
+The package is written to `build/ps4/pkg`. It holds your game's converted code and `exefs`: keep it to yourself.
 
 ## Installing and first start
 

@@ -40,6 +40,40 @@ def icon(path):
                      + chunk(b'IDAT', zlib.compress(row * 512)) + chunk(b'IEND', b''))
 
 
+def package(stage, out, openorbis, ps4_kit, version):
+    """The staged folder as an installable package, with the official toolchain's tools. (ps4-kit's make-pkg.sh is
+    written for another OpenOrbis build, whose create-gp4 takes other arguments; its gp4-fix-dirs.py is used, as
+    create-gp4 leaves nested folders out of its list.)"""
+    sample = openorbis / 'samples/piglet'   # the two system modules and right.sprx every homebrew package carries
+    (stage / 'sce_module').mkdir()
+    (stage / 'sce_sys/about').mkdir()
+    for f in sorted((sample / 'sce_module').glob('*.prx')):
+        shutil.copyfile(f, stage / 'sce_module' / f.name)
+    shutil.copyfile(sample / 'sce_sys/about/right.sprx', stage / 'sce_sys/about/right.sprx')
+
+    tools = openorbis / 'bin/linux'
+    env = dict(os.environ, DOTNET_SYSTEM_GLOBALIZATION_INVARIANT='1')
+    def run(tool, *a):
+        subprocess.run([str(tools / tool), *a], cwd=stage, env=env, check=True, stdout=subprocess.DEVNULL)
+
+    content_id = f'IV0000-{TITLE_ID}_00-XCXRECOMP0000000'
+    sfo = 'sce_sys/param.sfo'
+    run('PkgTool.Core', 'sfo_new', sfo)
+    for key, kind, size, value in (
+            ('APP_TYPE', 'Integer', 4, '1'), ('ATTRIBUTE', 'Integer', 4, '2'), ('CATEGORY', 'Utf8', 4, 'gd'),
+            ('SYSTEM_VER', 'Integer', 4, '0'), ('APP_VER', 'Utf8', 8, version), ('CONTENT_ID', 'Utf8', 48, content_id),
+            ('DOWNLOAD_DATA_SIZE', 'Integer', 4, '0'), ('TITLE', 'Utf8', 128, 'XCX Recomp'),
+            ('TITLE_ID', 'Utf8', 12, TITLE_ID), ('VERSION', 'Utf8', 8, version)):
+        run('PkgTool.Core', 'sfo_setentry', sfo, key, '--type', kind, '--maxsize', str(size), '--value', value)
+    files = sorted(f.relative_to(stage).as_posix() for f in stage.rglob('*') if f.is_file())
+    run('create-gp4', '-out', 'pkg.gp4', '--content-id=' + content_id, '--files', ' '.join(files))
+    subprocess.run([sys.executable, str(ps4_kit / 'scripts/gp4-fix-dirs.py'), str(stage / 'pkg.gp4')], check=True)
+    out.mkdir(parents=True, exist_ok=True)
+    run('PkgTool.Core', 'pkg_build', 'pkg.gp4', str(out))
+    (stage / 'pkg.gp4').unlink()
+    print(f'build_ps4: {out / (content_id + ".pkg")}')
+
+
 def cmake_list(name, paths):
     return f'set({name}\n' + ''.join(f'    "{Path(p).resolve().as_posix()}"\n' for p in paths) + ')\n'
 
@@ -100,8 +134,7 @@ def main():
     for name in hashes:
         shutil.copyfile(game / 'exefs' / name, stage / 'exefs' / name)
     icon(stage / 'sce_sys/icon0.png')
-    subprocess.run(['bash', f'{env["PS4_KIT"]}/scripts/make-pkg.sh', str(stage), TITLE_ID, 'XCX Recomp', args.version,
-                    'XCXRECOMP', str(out / 'pkg')], env=env, check=True)
+    package(stage, out / 'pkg', args.openorbis.resolve(), args.ps4_kit.resolve(), args.version)
 
 
 if __name__ == '__main__':
