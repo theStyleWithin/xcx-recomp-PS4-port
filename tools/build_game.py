@@ -107,7 +107,7 @@ RT_FLAGS = ['-O2', '-g', '-Wall', '-fno-strict-aliasing', '-march=x86-64-v3']
 # a menu item by its label (ImGui calls them only while a plan runs). --no-test-hooks builds without any test hook:
 # XCX_NO_TEST_HOOKS makes TEST_HOOKS_ON() the constant 0, which removes every hook site.
 TEST_HOOK_FLAGS = ['-DIMGUI_ENABLE_TEST_ENGINE']
-CPU_LEVELS = ('x86-64-v3', 'x86-64-v2')
+CPU_LEVELS = ('x86-64-v3', 'x86-64-v2', 'btver2')   # btver2: the PS4's AMD Jaguar
 
 # Profile-guided optimisation (--pgo), adapted from TotK PC Recomp tools/build_game.py set_pgo (MIT). Both modes compile
 # the generated code at -O2, the level the profile's inlining and hot/cold layout work at. A static function's profile
@@ -319,8 +319,11 @@ RUNTIME = ROOT / 'runtime'   # --runtime: a copy of runtime/ lets a task build w
 
 def other_os(name):
     """A runtime file for another OS: Win32 ones (*_win.*, platform/win32.c, xcx.rc) off Windows, the SDL window's
-    (*_sdl.*) and platform/linux.c on Windows."""
+    (*_sdl.*) and platform/linux.c on Windows. The PS4 platform files (ps4*) are another OS's on both: this script has
+    no PS4 target yet."""
     stem = name.rsplit('.', 1)[0]
+    if stem == 'ps4' or stem.startswith('ps4_'):
+        return True
     if WIN:
         return stem.endswith('_sdl') or name == 'linux.c'
     return stem.endswith('_win') or name in ('win32.c', 'xcx.rc')
@@ -899,7 +902,7 @@ def main():
     ap.add_argument('--no-test-hooks', action='store_true',
                     help='build without the test hooks (runtime/test_hooks.h): every hook site compiled out')
     ap.add_argument('--cpu', choices=CPU_LEVELS, default=CPU_LEVELS[0],
-                    help=f'x86-64 level to compile for (default {CPU_LEVELS[0]}; x86-64-v2 for CPUs without AVX2)')
+                    help=f'CPU to compile for (default {CPU_LEVELS[0]}; x86-64-v2 for CPUs without AVX2; btver2 for the PS4)')
     args = ap.parse_args()
     for flags in (GEN_FLAGS, RT_FLAGS):
         flags[flags.index('-march=x86-64-v3')] = f'-march={args.cpu}'

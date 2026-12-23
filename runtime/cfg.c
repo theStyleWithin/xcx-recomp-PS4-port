@@ -228,7 +228,7 @@ int cfg_load(const char *path) {
 
 // ---- device profiles: defaults for a known machine, below the environment and xcx.ini and above the table, so any
 // key the player sets wins and resetting a key in the menu returns to the profile's value. XCX_DEVICE_PROFILE = auto
-// (default: the Steam Deck when the firmware says so), desktop (none) or deck.
+// (default: ps4 in a PS4 build, else the Steam Deck when the firmware says so), desktop (none), deck or ps4.
 //
 // The Steam Deck (LCD Jupiter, OLED Galileo; 1280x800, 16:10, 4 Zen 2 cores, RDNA 2 with 8 CUs sharing 16 GB): the game
 // at 1280x720 with its own 5/6 scene, letterboxed in the 16:10 screen (XCX_PICTURE_FIT) until the game draws 16:10
@@ -242,7 +242,20 @@ static const struct { const char *key, *value; } DECK[] = {
     {"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1280x800"}, {"OUTPUT_RES", "1280x720"}, {"RENDER_SCALE", "game"},
     {"VK_PRESENT", "fifo"}, {"FPS_LIMIT", "40"}, {"REPLAY_ASYNC", "1"}, {"VK_RECORDER", "1"},
 };
-static int profile = -1;   // 0 none, 1 Steam Deck
+
+// A base PS4 (8 Jaguar cores at 1.6 GHz of which a game gets 6 or 7, a GCN 1.1 GPU, about 4.5 GiB for an app). Not yet
+// measured with this game: these are starting values for the two limits expected, CPU time per frame and memory.
+// 30 fps and 720p; low memory; the replay on its own thread (the Deck gained from it); the recorder thread off, as
+// another PS4 port measured it slower once the game's threads were busy (iHaiDeeZ/ps4-kit,
+// docs/gpu-thread-performance.md).
+static const struct { const char *key, *value; } PS4_PROFILE[] = {
+    {"FULLSCREEN", "1"}, {"OUTPUT_RES", "1280x720"}, {"RENDER_SCALE", "67"}, {"VK_PRESENT", "fifo"},
+    {"FPS_LIMIT", "30"}, {"LOW_MEMORY", "1"}, {"REPLAY_ASYNC", "1"}, {"VK_RECORDER", "0"},
+    // Both rely on catching write faults, which the PS4 platform layer does not do (platform/ps4_vm.c).
+    {"FREEZE_IDLE", "0"}, {"MIRROR_COW", "0"},
+};
+enum { PROFILE_NONE, PROFILE_DECK, PROFILE_PS4 };
+static int profile = -1;   // PROFILE_*, -1 not decided yet
 
 static int read_line(const char *path, char *out, size_t n) {
     FILE *f = fopen(path, "r");
@@ -269,14 +282,24 @@ static int profile_of(void) {
     int p = __atomic_load_n(&profile, __ATOMIC_ACQUIRE);
     if (p >= 0) return p;
     const char *set = raw_get(PREFIX "DEVICE_PROFILE");
-    if (set && !strcmp(set, "deck")) p = 1;
-    else if (set && *set && strcmp(set, "auto")) p = 0;
-    else p = cfg_on_steam_deck();
+    if (set && !strcmp(set, "deck")) p = PROFILE_DECK;
+    else if (set && !strcmp(set, "ps4")) p = PROFILE_PS4;
+    else if (set && *set && strcmp(set, "auto")) p = PROFILE_NONE;
+    else {
+#ifdef __ORBIS__
+        p = PROFILE_PS4;
+#else
+        p = cfg_on_steam_deck() ? PROFILE_DECK : PROFILE_NONE;
+#endif
+    }
     __atomic_store_n(&profile, p, __ATOMIC_RELEASE);
     return p;
 }
 
-const char *cfg_device_profile(void) { return profile_of() ? "deck" : "desktop"; }
+const char *cfg_device_profile(void) {
+    int p = profile_of();
+    return p == PROFILE_DECK ? "deck" : p == PROFILE_PS4 ? "ps4" : "desktop";
+}
 
 static const char *raw_get(const char *name) {
     const char *e = getenv(name);
@@ -302,9 +325,13 @@ const char *cfg_get(const char *name) {
         if (!strcasecmp(key, "XLATE_PROCS") || !strcasecmp(key, "PREWARM_XLATE") ||
             !strcasecmp(key, "LIB_PREBUILD_THREADS") || !strcasecmp(key, "SHADER_PREPARE_THREADS")) return "1";
     }
-    if (!profile_of()) return NULL;
-    for (size_t i = 0; i < sizeof DECK / sizeof *DECK; i++)
-        if (!strcasecmp(DECK[i].key, name + PREFIX_LEN)) return DECK[i].value;
+    int p = profile_of();
+    if (p == PROFILE_DECK)
+        for (size_t i = 0; i < sizeof DECK / sizeof *DECK; i++)
+            if (!strcasecmp(DECK[i].key, name + PREFIX_LEN)) return DECK[i].value;
+    if (p == PROFILE_PS4)
+        for (size_t i = 0; i < sizeof PS4_PROFILE / sizeof *PS4_PROFILE; i++)
+            if (!strcasecmp(PS4_PROFILE[i].key, name + PREFIX_LEN)) return PS4_PROFILE[i].value;
     return NULL;
 }
 
@@ -721,6 +748,6 @@ void cfg_init(void) {
     if (low_memory) rt_log("cfg: low memory: %llu MiB heap blocks, %llu MiB upload blocks, %llu MiB released textures",
                            LOW_HEAP_BLOCK >> 20, LOW_UPLOAD_BLOCK >> 20, LOW_RELEASED_BYTES >> 20);
     if (profile_of())
-        rt_log("cfg: device profile Steam Deck: defaults for the keys xcx.ini does not set (XCX_DEVICE_PROFILE=desktop "
-               "turns it off)");
+        rt_log("cfg: device profile %s: defaults for the keys xcx.ini does not set (XCX_DEVICE_PROFILE=desktop "
+               "turns it off)", profile_of() == PROFILE_PS4 ? "PS4" : "Steam Deck");
 }

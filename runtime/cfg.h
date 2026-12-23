@@ -32,7 +32,7 @@ unsigned cfg_version(void);
 int cfg_from_env(const char *name);
 // 1 when the player set name (the environment or xcx.ini), 0 when cfg_get gives a device profile's default or NULL.
 int cfg_is_set(const char *name);
-// The device profile in use, "deck" or "desktop" (XCX_DEVICE_PROFILE, else what the machine is).
+// The device profile in use, "deck", "ps4" or "desktop" (XCX_DEVICE_PROFILE, else what the machine is).
 const char *cfg_device_profile(void);
 // 1 on a Steam Deck (LCD or OLED), whatever device_profile says: its board, or SteamDeck=1.
 int cfg_on_steam_deck(void);

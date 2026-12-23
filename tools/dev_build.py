@@ -347,8 +347,8 @@ def main():
     ap.add_argument('--install', action='store_true', help='with --game: copy the build into the game folder')
     ap.add_argument('--force-lift', action='store_true', help='lift every chunk, even when the inputs look unchanged')
     ap.add_argument('--no-pgo', action='store_true', help='with --setup: build without the execution profile')
-    ap.add_argument('--cpu', choices=('x86-64-v3', 'x86-64-v2'), default='x86-64-v3',
-                    help='x86-64 level (default x86-64-v3; x86-64-v2 for CPUs without AVX2)')
+    ap.add_argument('--cpu', choices=('x86-64-v3', 'x86-64-v2', 'btver2'), default='x86-64-v3',
+                    help='CPU level (default x86-64-v3; x86-64-v2 for CPUs without AVX2; btver2 for the PS4)')
     ap.add_argument('--work', type=Path, help='with --game: the work folder (default build/dev/<folder name>-<hash>)')
     ap.add_argument('--avatar-hair-hook', action='store_true',
                     help="lift with gen.py --avatar-hair-hook: the character creator's hooks (docs/character-creator.md), "
