@@ -319,8 +319,11 @@ RUNTIME = ROOT / 'runtime'   # --runtime: a copy of runtime/ lets a task build w
 
 def other_os(name):
     """A runtime file for another OS: Win32 ones (*_win.*, platform/win32.c, xcx.rc) off Windows, the SDL window's
-    (*_sdl.*) and platform/linux.c on Windows."""
+    (*_sdl.*) and platform/linux.c on Windows. The PS4 platform files (ps4*) are another OS's on both: this script has
+    no PS4 target yet."""
     stem = name.rsplit('.', 1)[0]
+    if stem == 'ps4' or stem.startswith('ps4_'):
+        return True
     if WIN:
         return stem.endswith('_sdl') or name == 'linux.c'
     return stem.endswith('_win') or name in ('win32.c', 'xcx.rc')
