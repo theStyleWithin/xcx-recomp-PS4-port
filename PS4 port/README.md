@@ -7,7 +7,7 @@ Work on running XCX Recomp on a base PS4. **Nothing has run on a console yet.**
 | Part | State |
 |---|---|
 | Game code (converted from your own game files; never committed) | compiles for the PS4's processor |
-| `ps4` settings profile (`runtime/cfg.c`) | starting values, not measured |
+| `ps4` settings profile (`runtime/cfg.c`) | starting values, not measured: 720p with the 3D scene at 67 %, 30 fps |
 | Platform layer (`runtime/platform/ps4.c`, `ps4_vm.c`, `ps4_vm_os.c`) | compiles; only the memory bookkeeping is tested, on Linux (`tests/ps4_vm_test.c`) |
 | Shaders translated ahead of time (`tools/prepare_ps4_shaders.py`) | translated on a PC from the shader files of another install and packaged; only those shaders, never run on a PS4 |
 | Vulkan (`runtime/platform/ps4_vk_loader.c`) | calls forwarded to the linked-in driver; not run |

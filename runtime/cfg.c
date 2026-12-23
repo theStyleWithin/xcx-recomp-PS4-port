@@ -249,7 +249,7 @@ static const struct { const char *key, *value; } DECK[] = {
 // another PS4 port measured it slower once the game's threads were busy (iHaiDeeZ/ps4-kit,
 // docs/gpu-thread-performance.md).
 static const struct { const char *key, *value; } PS4_PROFILE[] = {
-    {"FULLSCREEN", "1"}, {"OUTPUT_RES", "1280x720"}, {"RENDER_SCALE", "game"}, {"VK_PRESENT", "fifo"},
+    {"FULLSCREEN", "1"}, {"OUTPUT_RES", "1280x720"}, {"RENDER_SCALE", "67"}, {"VK_PRESENT", "fifo"},
     {"FPS_LIMIT", "30"}, {"LOW_MEMORY", "1"}, {"REPLAY_ASYNC", "1"}, {"VK_RECORDER", "0"},
     // Both rely on catching write faults, which the PS4 platform layer does not do (platform/ps4_vm.c).
     {"FREEZE_IDLE", "0"}, {"MIRROR_COW", "0"},
