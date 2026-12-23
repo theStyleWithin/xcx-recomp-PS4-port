@@ -14,7 +14,32 @@ Work on running XCX Recomp on a base PS4. **Nothing has run on a console yet.**
 | Controller, audio, window (`runtime/platform/ps4_sdl.c`) | the 75 SDL3 functions the runtime uses; tested on a PC, not run on a PS4 |
 | Build and package (`tools/build_ps4.py`) | builds an installable package; never started on a console |
 
-## Building
+## Building your own package
+
+You need your own dump of the game (XCX DE 1.0.0 and its 2.0.0 update, as NSP or XCI files) and the `prod.keys` of
+your console, on an x86-64 Linux PC or a Steam Deck with Podman or Docker. Allow about 80 GB of free disk and several
+GB of downloads on the first run.
+
+```bash
+"PS4 port/build-ps4.sh" --base game.nsp --update update.nsp --keys prod.keys --out ps4-out
+```
+
+If the XCX installer already installed the game on this machine, give its folder instead of the three files:
+
+```bash
+"PS4 port/build-ps4.sh" --game INSTALL_FOLDER --out ps4-out
+```
+
+`ps4-out` then holds `XCXRecomp-PS4.pkg` and `romfs.bin`. They are your game's content: keep them to yourself. Your
+files are mounted read-only and the build runs without a network.
+
+`--seed FOLDER` adds the shader files of an install (`seed-programs.bin`, `shader-programs.bin` and their answers),
+which can cover shaders the game data alone does not give. `--icon FILE` takes your own 512x512 PNG.
+
+This is new: the tool setup and the steps from an extracted game have been run, but the container image has not been
+built, the step that reads an NSP or XCI has not been run for the PS4 build, and no package has started on a console.
+
+## Building by hand
 
 On Linux, with:
 
