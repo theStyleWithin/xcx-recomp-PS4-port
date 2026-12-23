@@ -30,6 +30,8 @@ On Linux, with:
 python3 tools/build_ps4.py --generated generated/upd --game GAME --ps4-kit PS4KIT --openorbis OPENORBIS --ps4-build PSB --deps DEPS --include SDL3/include --include VMA/include --include PSB/src/mesa/include
 ```
 
+`--icon FILE` puts your own 512x512 PNG on the home screen.
+
 The package is written to `build/ps4/pkg`. It holds your game's converted code and `exefs`: keep it to yourself.
 
 ## Installing and first start

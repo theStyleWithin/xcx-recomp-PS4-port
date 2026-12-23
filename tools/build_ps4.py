@@ -86,6 +86,7 @@ def main():
                        ('deps', 'include/ and lib/ with libzstd.a, libopus.a, libvpx.a built for the PS4')):
         ap.add_argument('--' + name, required=True, type=Path, help=what)
     ap.add_argument('--include', action='append', default=[], type=Path, help='SDL3, VMA and Vulkan headers')
+    ap.add_argument('--icon', type=Path, help='a 512x512 RGB PNG for the home screen (default: a plain one)')
     ap.add_argument('--out', default=ROOT / 'build/ps4', type=Path)
     ap.add_argument('--version', default='00.01', help='package version, XX.YY')
     ap.add_argument('--jobs', default=os.cpu_count(), type=int)
@@ -133,7 +134,13 @@ def main():
     shutil.copy(build / 'xcx_eboot/eboot.bin', stage / 'eboot.bin')
     for name in hashes:
         shutil.copyfile(game / 'exefs' / name, stage / 'exefs' / name)
-    icon(stage / 'sce_sys/icon0.png')
+    if args.icon:
+        head = args.icon.read_bytes()[:26]
+        if head[:8] != b'\x89PNG\r\n\x1a\n' or head[16:24] != struct.pack('>II', 512, 512) or head[24:26] != b'\x08\x02':
+            sys.exit(f'build_ps4: {args.icon} is not a 512x512 RGB PNG')
+        shutil.copyfile(args.icon, stage / 'sce_sys/icon0.png')
+    else:
+        icon(stage / 'sce_sys/icon0.png')
     package(stage, out / 'pkg', args.openorbis.resolve(), args.ps4_kit.resolve(), args.version)
 
 
