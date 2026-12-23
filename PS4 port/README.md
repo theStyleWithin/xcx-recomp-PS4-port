@@ -12,8 +12,9 @@ Work on running XCX Recomp on a base PS4. **Nothing has run on a console yet.**
 | Window, controller and audio | not started (the runtime uses SDL3) |
 | Shaders translated ahead of time | not started |
 | Vulkan (`runtime/platform/ps4_vk_loader.c`) | calls forwarded to the linked-in driver; not run |
-| Linking | a trial link leaves only SDL3 unresolved: 75 functions |
-| Build script for the PS4, packaging | not started; the trial link used a throwaway script |
+| Controller, audio, window (`runtime/platform/ps4_sdl.c`) | the 75 SDL3 functions the runtime uses; tested on a PC, not run on a PS4 |
+| Linking | a trial link with a throwaway script has no unresolved names; the program has never been started |
+| Build script for the PS4, packaging | not started |
 
 ## Known gaps in the platform layer
 

@@ -1,5 +1,6 @@
 """Writes runtime/platform/ps4_vk_loader.c: the Vulkan functions the runtime calls, for the PS4, where there is no
-Vulkan loader and the driver (Mesa RADV) is linked into the game. Each one asks the driver for the function and calls it.
+Vulkan loader and the driver (Mesa RADV) is linked into the game. Each one asks ps4-kit's display layer (which adds the
+surface and swapchain to the driver, and passes everything else on to it) for the function and calls it.
 
     python tools/gen_ps4_vk_loader.py PATH/TO/vulkan/vulkan_core.h PATH/TO/vk_mem_alloc.h
 
@@ -41,13 +42,13 @@ def main():
     lines = ['// Written by tools/gen_ps4_vk_loader.py; do not edit.',
              '// The Vulkan functions the runtime calls, forwarded to the driver linked into the game. One instance.',
              '#include <vulkan/vulkan.h>', '',
-             'PFN_vkVoidFunction vk_icdGetInstanceProcAddr(VkInstance instance, const char *name);   // the driver',
+             'void *ps4kit_vk_get_instance_proc_addr(void);   // ps4-kit (MIT), gpu/ps4_vk_wsi.cpp',
              'static VkInstance instance;', '',
              'VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance i, const char *name) {',
-             '    return vk_icdGetInstanceProcAddr(i, name);', '}', '',
+             '    return ((PFN_vkGetInstanceProcAddr)ps4kit_vk_get_instance_proc_addr())(i, name);', '}', '',
              'VKAPI_ATTR VkResult VKAPI_CALL vkCreateInstance(const VkInstanceCreateInfo *info, const VkAllocationCallbacks *alloc,',
              '                                                VkInstance *out) {',
-             '    PFN_vkCreateInstance f = (PFN_vkCreateInstance)vk_icdGetInstanceProcAddr(NULL, "vkCreateInstance");',
+             '    PFN_vkCreateInstance f = (PFN_vkCreateInstance)vkGetInstanceProcAddr(NULL, "vkCreateInstance");',
              '    VkResult r = f(info, alloc, out);',
              '    if (r == VK_SUCCESS) instance = *out;',
              '    return r;', '}', '']
@@ -59,7 +60,7 @@ def main():
         call = f'f({", ".join(args)})'
         lines += [f'VKAPI_ATTR {ret} VKAPI_CALL {name}({params}) {{',
                   f'    static PFN_{name} f;',
-                  f'    if (!f) f = (PFN_{name})vk_icdGetInstanceProcAddr({"NULL" if glob else "instance"}, "{name}");',
+                  f'    if (!f) f = (PFN_{name})vkGetInstanceProcAddr({"NULL" if glob else "instance"}, "{name}");',
                   f'    {"" if ret == "void" else "return "}{call};', '}', '']
     OUT.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
     print(f'{OUT.name}: {len(names) + len(HAND)} functions')
