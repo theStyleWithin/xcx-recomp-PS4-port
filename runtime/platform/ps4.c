@@ -809,8 +809,6 @@ int plat_random(void *out, size_t n) {
 
 int plat_open_folder(const char *path) { (void)path; return 0; }
 int plat_open_url(const char *url) { (void)url; return 0; }
-int plat_clipboard_set(const char *utf8) { (void)utf8; return 0; }
-size_t plat_clipboard_get(char *out, size_t cap) { if (cap) out[0] = 0; return 0; }
 void *plat_lib_open(const char *name) { (void)name; return NULL; }
 void *plat_lib_sym(void *lib, const char *name) { (void)lib, (void)name; return NULL; }
 void plat_lib_close(void *lib) { (void)lib; }
