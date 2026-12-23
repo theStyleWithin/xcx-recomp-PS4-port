@@ -6,12 +6,14 @@ Work on running XCX Recomp on a base PS4. **Nothing has run on a console yet.**
 
 | Part | State |
 |---|---|
-| Game code (converted from your own game files; never committed) | compiles for the PS4's processor; not linked |
+| Game code (converted from your own game files; never committed) | compiles for the PS4's processor |
 | `ps4` settings profile (`runtime/cfg.c`) | starting values, not measured |
 | Platform layer (`runtime/platform/ps4.c`, `ps4_vm.c`, `ps4_vm_os.c`) | compiles; only the memory bookkeeping is tested, on Linux (`tests/ps4_vm_test.c`) |
 | Window, controller and audio | not started (the runtime uses SDL3) |
 | Shaders translated ahead of time | not started |
-| Linking, packaging | not started |
+| Vulkan (`runtime/platform/ps4_vk_loader.c`) | calls forwarded to the linked-in driver; not run |
+| Linking | a trial link leaves only SDL3 unresolved: 75 functions |
+| Build script for the PS4, packaging | not started; the trial link used a throwaway script |
 
 ## Known gaps in the platform layer
 
