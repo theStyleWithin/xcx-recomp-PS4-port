@@ -8,6 +8,8 @@ GAME_DIR holds exefs/ and romfs/ (romfs.bin, index.json). The exefs goes into th
 the console by hand.
 """
 import argparse
+import concurrent.futures
+import ctypes.util
 import json
 import os
 import shutil
@@ -41,18 +43,40 @@ def icon(path):
                      + chunk(b'IDAT', zlib.compress(row * 512)) + chunk(b'IEND', b''))
 
 
+def zstd_frames():
+    """bytes -> one zstd frame, through the system's libzstd (Python's own module for it is 3.14 only)."""
+    name = ctypes.util.find_library('zstd')
+    if not name:
+        sys.exit('build_ps4: --shaders needs libzstd on this machine')
+    z = ctypes.CDLL(name)
+    z.ZSTD_compressBound.restype = z.ZSTD_compress.restype = ctypes.c_size_t
+    z.ZSTD_compressBound.argtypes = [ctypes.c_size_t]
+    z.ZSTD_compress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
+
+    def frame(data):
+        out = ctypes.create_string_buffer(z.ZSTD_compressBound(len(data)))
+        n = z.ZSTD_compress(out, len(out), data, len(data), 19)
+        if z.ZSTD_isError(ctypes.c_size_t(n)):
+            sys.exit('build_ps4: zstd failed')
+        return out.raw[:n]
+
+    return frame
+
+
 def pack(path, files):
-    """Many files as the one the game reads (runtime/platform/ps4_pack.h)."""
+    """Many files as the one the game reads (runtime/platform/ps4_pack.h), each compressed."""
     files = sorted(files, key=lambda f: f.name)
+    frame = zstd_frames()
+    with concurrent.futures.ThreadPoolExecutor() as pool:   # ctypes releases the GIL while zstd works
+        frames = list(pool.map(lambda f: frame(f.read_bytes()), files))
     off = 16 + len(files) * 96
     with open(path, 'wb') as out:
-        out.write(b'XCXPACK1' + struct.pack('<II', len(files), 0))
-        for f in files:
-            size = f.stat().st_size
-            out.write(struct.pack('<80sQQ', f.name.encode(), off, size))
-            off += size
-        for f in files:
-            out.write(f.read_bytes())
+        out.write(b'XCXPACK2' + struct.pack('<II', len(files), 0))
+        for f, data in zip(files, frames):
+            out.write(struct.pack('<80sQQ', f.name.encode(), off, len(data)))
+            off += len(data)
+        for data in frames:
+            out.write(data)
 
 
 def package(stage, out, openorbis, ps4_kit, version):

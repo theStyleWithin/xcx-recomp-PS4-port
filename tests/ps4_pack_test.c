@@ -1,5 +1,5 @@
 // The packaged shader cache reader (runtime/platform/ps4_pack.h) against the folder a pack was made from:
-//   cc -std=gnu11 -I runtime/platform tests/ps4_pack_test.c -o ps4_pack_test && ./ps4_pack_test shaders.pack shader-cache
+//   cc -std=gnu11 -I runtime/platform tests/ps4_pack_test.c -lzstd -o ps4_pack_test && ./ps4_pack_test shaders.pack shader-cache
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>
