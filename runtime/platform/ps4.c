@@ -19,6 +19,7 @@
 #include <orbis/libkernel.h>
 
 #include "platform.h"
+#include "ps4_pack.h"
 
 int flock(int fd, int op);
 
@@ -454,7 +455,24 @@ static int write_all(int fd, const void *data, size_t n) {
     return 1;
 }
 
+// The package's shader cache is one file (platform/ps4_pack.h); its files are those named by a key.
+#define PACKAGED_DIR "/app0/shader-cache/"
+static PackIndex packaged;
+static PlatOnce packaged_once;
+static long packaged_pread(int fd, void *buf, unsigned long n, long long off) {
+    return (long)sceKernelPread(fd, buf, n, (off_t)off);
+}
+static void packaged_open(void *arg) {
+    (void)arg;
+    pack_index(&packaged, packaged_pread, sceKernelOpen(PACKAGED_DIR "shaders.pack", BSD_RDONLY, 0));
+}
+
 uint8_t *plat_file_read(const char *path, uint64_t *size) {
+    const char *name = path + sizeof PACKAGED_DIR - 1;
+    if (!strncmp(path, PACKAGED_DIR, sizeof PACKAGED_DIR - 1) && strlen(name) >= 64) {
+        plat_once(&packaged_once, packaged_open, NULL);
+        return pack_file(&packaged, packaged_pread, name, size);
+    }
     int fd = sceKernelOpen(path, BSD_RDONLY, 0);
     if (fd < 0) return NULL;
     OrbisKernelStat st;

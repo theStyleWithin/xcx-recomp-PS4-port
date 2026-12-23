@@ -47,7 +47,7 @@ python3 tools/build_xlate.py
 python3 tools/prepare_ps4_shaders.py --out build/ps4-shaders --programs shader-programs.bin --answers seed-answers.bin --answers shader-answers.bin
 ```
 
-A shader that is not among them is not drawn. The game's log prints the translator identity it looks shaders up under;
+The package carries the cache as one file, `shader-cache/shaders.pack`. A shader that is not among them is not drawn. The game's log prints the translator identity it looks shaders up under;
 it has to be the one the preparation printed.
 
 ## Installing and first start

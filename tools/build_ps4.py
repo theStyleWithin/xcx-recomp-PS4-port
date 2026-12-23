@@ -15,7 +15,6 @@ import struct
 import subprocess
 import sys
 import zlib
-from xml.etree import ElementTree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,14 +41,18 @@ def icon(path):
                      + chunk(b'IDAT', zlib.compress(row * 512)) + chunk(b'IEND', b''))
 
 
-def add_to_project(gp4, stage, folder):
-    """A folder of many files into the project: create-gp4 takes its list as one argument, which they would overflow."""
-    tree = ElementTree.parse(gp4)
-    files = tree.getroot().find('files')
-    for f in sorted((stage / folder).iterdir()):
-        ElementTree.SubElement(files, 'file', targ_path=f'{folder}/{f.name}', orig_path=f'{folder}/{f.name}')
-    ElementTree.SubElement(tree.getroot().find('rootdir'), 'dir', targ_name=folder)
-    tree.write(gp4, encoding='utf-8', xml_declaration=True)
+def pack(path, files):
+    """Many files as the one the game reads (runtime/platform/ps4_pack.h)."""
+    files = sorted(files, key=lambda f: f.name)
+    off = 16 + len(files) * 96
+    with open(path, 'wb') as out:
+        out.write(b'XCXPACK1' + struct.pack('<II', len(files), 0))
+        for f in files:
+            size = f.stat().st_size
+            out.write(struct.pack('<80sQQ', f.name.encode(), off, size))
+            off += size
+        for f in files:
+            out.write(f.read_bytes())
 
 
 def package(stage, out, openorbis, ps4_kit, version):
@@ -77,11 +80,9 @@ def package(stage, out, openorbis, ps4_kit, version):
             ('DOWNLOAD_DATA_SIZE', 'Integer', 4, '0'), ('TITLE', 'Utf8', 128, 'XCX Recomp'),
             ('TITLE_ID', 'Utf8', 12, TITLE_ID), ('VERSION', 'Utf8', 8, version)):
         run('PkgTool.Core', 'sfo_setentry', sfo, key, '--type', kind, '--maxsize', str(size), '--value', value)
-    files = sorted(f.relative_to(stage).as_posix() for f in stage.rglob('*') if f.is_file() and f.parent.name != SHADERS)
+    files = sorted(f.relative_to(stage).as_posix() for f in stage.rglob('*') if f.is_file())
     run('create-gp4', '-out', 'pkg.gp4', '--content-id=' + content_id, '--files', ' '.join(files))
     subprocess.run([sys.executable, str(ps4_kit / 'scripts/gp4-fix-dirs.py'), str(stage / 'pkg.gp4')], check=True)
-    if (stage / SHADERS).is_dir():
-        add_to_project(stage / 'pkg.gp4', stage, SHADERS)
     out.mkdir(parents=True, exist_ok=True)
     run('PkgTool.Core', 'pkg_build', 'pkg.gp4', str(out))
     (stage / 'pkg.gp4').unlink()
@@ -158,9 +159,11 @@ def main():
         icon(stage / 'sce_sys/icon0.png')
     if args.shaders:   # entry.c points the game at them; the inputs (in/) are only for translating again
         (stage / SHADERS).mkdir()
-        for f in (args.shaders / SHADERS).iterdir():
-            if f.is_file():
-                os.link(f, stage / SHADERS / f.name)
+        cache = [f for f in (args.shaders / SHADERS).iterdir() if f.is_file()]
+        pack(stage / SHADERS / 'shaders.pack', [f for f in cache if len(f.name) >= 64])   # named by a key
+        for f in cache:
+            if len(f.name) < 64:
+                shutil.copyfile(f, stage / SHADERS / f.name)
         shutil.copyfile(args.shaders / 'xcx_xlate.id', stage / SHADERS / 'translator.id')
     package(stage, out / 'pkg', args.openorbis.resolve(), args.ps4_kit.resolve(), args.version)
 
