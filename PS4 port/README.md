@@ -36,8 +36,9 @@ files are mounted read-only and the build runs without a network.
 `--seed FOLDER` adds the shader files of an install (`seed-programs.bin`, `shader-programs.bin` and their answers),
 which can cover shaders the game data alone does not give. `--icon FILE` takes your own 512x512 PNG.
 
-This is new: the tool setup and the steps from an extracted game have been run, but the container image has not been
-built, the step that reads an NSP or XCI has not been run for the PS4 build, and no package has started on a console.
+This is new: the tool setup, the code conversion, shader translation and packaging have been run. The container image
+has not been built, the steps that read an NSP or XCI and collect shaders from the game data have not been run for
+this build, and no package has started on a console.
 
 ## Building by hand
 
