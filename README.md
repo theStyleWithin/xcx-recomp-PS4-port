@@ -1,57 +1,38 @@
-# XCX Recomp
+# XCX Recomp: PS4 port
 
-<a href="https://recomplauncher.com/game/xcx-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+An attempt to run [XCX Recomp](https://github.com/jmars125/xcx-recomp), a static recompilation of *Xenoblade Chronicles X: Definitive Edition* (Nintendo Switch, 2025), natively on a **base PlayStation 4** with homebrew custom firmware.
 
-**XCX Recomp** is a static recompilation of *Xenoblade Chronicles X: Definitive Edition* (Nintendo Switch, 2025) into a native Windows x86-64 application ([docs/architecture.md](docs/architecture.md)). It is a fork of [TotK Recomp](https://github.com/valentderah/totk-pc-recomp) by Valiantsin Dzerakh.
+> [!WARNING]
+> **Nothing playable yet.** No build of this port has run on a console, and there is no package to download. Whether the game fits in a base PS4's memory and runs at a playable speed is not known.
 
 > [!IMPORTANT]
-> **No game files are included.** You need your own legally obtained copy of *Xenoblade Chronicles X: Definitive Edition*, dumped from your own console: the base game and the 2.0.0 update (the add-on content is optional). Instructions for obtaining those files will not be provided.
+> **No game files are included.** You need your own legally obtained copy of *Xenoblade Chronicles X: Definitive Edition*, dumped from your own console. Instructions for obtaining those files will not be provided.
 >
 > The game is built from your files on your machine, so the result contains the game. It is for your own use. Do not share it.
 
-## Status
+## The goal
 
-Early development. New Game, cutscenes and gameplay run on Windows with sound, text and the menu, at 60 fps by
-default (30 to 360 in the settings; above 60 is experimental).
+The game, fully playable on a base PS4 (not a Pro or a Slim), installed as a homebrew package: native code, a DualShock 4, sound and picture on the TV, saves on the console. The starting target is 720p at 30 fps.
 
-Report problems as issues, following [CONTRIBUTING.md](CONTRIBUTING.md).
+## Where it stands
 
-## Features
+The work is on the [`claude/ps4-profile`](../../tree/claude/ps4-profile) branch ([draft pull request](../../pull/1)). This `master` branch does not contain it yet. Its [PS4 port notes](<../../blob/claude/ps4-profile/PS4 port/README.md>) list what is done, what is untested and the known gaps.
 
-- Native code, not emulation
-- Update 2.0.0 and the Exploration Support Package add-on content
-- XCX-Setup: builds the game from your own NSP files and `prod.keys`
-- In-game settings menu (F1) and performance overlay (F10)
-- HDR10 output with peak, game and HUD brightness settings
-- Keyboard, mouse and gamepad
+The main open problems:
 
-## Experimental source mods
+- shaders have to be translated ahead of time, as the translator cannot run on the console;
+- the PS4's processor is slow next to the machines the recompilation was made for;
+- an app has about 4.5 GiB of memory.
 
-This feature branch supports explicitly enabled Lua source packages, settings/actions in F1/Esc → Mods, optional trusted native providers and one checked Online-menu shortcut to the existing Mods page. Start with the [mod-author guide](docs/mods/README.md). Linux candidate tests are recorded in the [reviewer guide](docs/review/lua-mod-support.md); native Windows acceptance for these additions is pending. This is separate from emulator asset mods and does not expose gameplay APIs or game-native content windows.
-
-## Planned
-
-- Linux and the Steam Deck
-- Mods made for emulators: unpack a mod into a `mods` folder
-- Custom aspect ratios, including ultrawide
-- VRR
-
-## Installing
-
-Requirements: Windows 10 or later, an x86-64 CPU with AVX2, a GPU with Vulkan 1.3 and `VK_EXT_external_memory_host`, about 36 GiB free during setup (20 GiB after).
-
-1. Download `XCX-Setup-<version>-windows.zip` from [Releases](../../releases/latest) and unpack it.
-2. Start `XCX-Setup.exe`. If SmartScreen warns about an unsigned app, choose *More info*, then *Run anyway*.
-3. Pick your game files, the language and an install folder, and press *Start*. The setup builds the game once.
-4. Play `xcx.exe` from the install folder.
-
-To update, run a newer `XCX-Setup.exe` on the same folder; saves and settings are kept. Settings are in the in-game menu and in `xcx.ini` ([xcx.ini.example](xcx.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md). Started from [RecompLauncher](https://recomplauncher.com), the game reports Recomp Achievements ([docs/achievements.md](docs/achievements.md)).
+The rest of this branch is the desktop code the port starts from; [docs/architecture.md](docs/architecture.md) describes it and [docs/building.md](docs/building.md) how it is built. Everything a build writes stays under `build\` and `generated\`, which git ignores; run `tools/check_content.py` before a commit.
 
 ## Credits
 
 XCX Recomp builds on the projects below. What was taken from each, with its license, is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+- [XCX Recomp](https://github.com/jmars125/xcx-recomp) by jmars125, the project this port is made from
 - [TotK Recomp](https://github.com/valentderah/totk-pc-recomp) by Valiantsin Dzerakh, the project XCX Recomp is forked from
+- [ps4-kit](https://github.com/iHaiDeeZ/ps4-kit) by iHaiDeeZ, the [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) and [Mesa](https://mesa3d.org), which the PS4 port builds on
 - [LAS Recomp](https://github.com/peiikai/LASRecomp)
 - [MacNativeGames](https://github.com/ly05010419/MacNativeGames)
 - [d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile) and [nxnative](https://github.com/seedds/nxnative)
@@ -71,8 +52,10 @@ The project's own code is under the [MIT License](LICENSE); third-party code kee
 
 XCX Recomp is an independent, non-commercial fan project, not affiliated with or endorsed by Nintendo. *Xenoblade Chronicles X* and *Nintendo Switch* are trademarks of Nintendo; Xenoblade Chronicles X is developed by Monolith Soft.
 
-## Building from source
+## License
 
-[docs/building.md](docs/building.md) lists the toolchain and the steps. Everything the build writes stays under `build\` and `generated\`, which git ignores; run `tools/check_content.py` before a commit. Testers: [docs/tester-guide.md](docs/tester-guide.md).
+The project's own code is under the [MIT License](LICENSE); third-party code keeps its own license ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The license grants nothing for Nintendo's game.
 
-Most of the code and documentation is written by AI coding agents (Claude Code) under the maintainer's direction; the maintainer plays every build and decides what is merged. [AGENTS.md](AGENTS.md) holds the rules they work under.
+This is an independent, non-commercial fan project, not affiliated with or endorsed by Nintendo or Sony. *Xenoblade Chronicles X* and *Nintendo Switch* are trademarks of Nintendo; Xenoblade Chronicles X is developed by Monolith Soft. *PlayStation* and *DualShock* are trademarks of Sony Interactive Entertainment.
+
+Much of the code and documentation is written by AI coding agents (Claude Code); [AGENTS.md](AGENTS.md) holds the rules they work under.
