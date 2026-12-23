@@ -91,6 +91,13 @@ void rt_log_raw(const char *p, size_t n) {
     tail_put(p, n);
     int state = __atomic_load_n(&g_log_state, __ATOMIC_ACQUIRE);
     if (state == LOG_EARLY) {
+#ifdef __PS4__
+        // the log file is not open yet, and a console shows stderr nowhere: the boot trace takes these lines too
+        void ps4_boot_trace(const char *stage);   // ps4-kit, runtime/ps4_crashlog.cpp
+        char line[512];
+        snprintf(line, sizeof line, "%.*s", n && p[n - 1] == '\n' ? (int)n - 1 : (int)n, p);
+        ps4_boot_trace(line);
+#endif
         size_t at = __atomic_fetch_add(&g_log_early_n, n, __ATOMIC_RELAXED);
         if (at + n <= sizeof g_log_early) memcpy(g_log_early + at, p, n);
     } else if (state == LOG_FILE) {

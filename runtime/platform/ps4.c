@@ -689,7 +689,9 @@ void plat_file_unlock(PlatFile *f) { flock(fd_of(f), 8); }
 
 int64_t plat_disk_free(const char *path) { (void)path; return -1; }
 int plat_temp_dir(char *out, size_t cap) { return snprintf(out, cap, DATA_DIR "/tmp") < (int)cap; }
-int plat_exe_path(char *out, size_t cap) { return snprintf(out, cap, "/app0/eboot.bin") < (int)cap; }
+// The installed app (/app0) is read-only, and the runtime keeps its logs, settings, profile and caches beside its
+// executable: it is told that the executable is in DATA_DIR.
+int plat_exe_path(char *out, size_t cap) { return snprintf(out, cap, DATA_DIR "/eboot.bin") < (int)cap; }
 uintptr_t plat_exe_base(void) { return 0; }
 int plat_module_of(uintptr_t addr, char *name, size_t cap, uintptr_t *base) {
     (void)addr, (void)name, (void)cap, (void)base;

@@ -248,7 +248,7 @@ static const struct { const char *key, *value; } DECK[] = {
 // 30 fps and 720p; low memory; the replay on its own thread (the Deck gained from it); the recorder thread off, as
 // another PS4 port measured it slower once the game's threads were busy (iHaiDeeZ/ps4-kit,
 // docs/gpu-thread-performance.md).
-static const struct { const char *key, *value; } PS4[] = {
+static const struct { const char *key, *value; } PS4_PROFILE[] = {
     {"FULLSCREEN", "1"}, {"OUTPUT_RES", "1280x720"}, {"RENDER_SCALE", "game"}, {"VK_PRESENT", "fifo"},
     {"FPS_LIMIT", "30"}, {"LOW_MEMORY", "1"}, {"REPLAY_ASYNC", "1"}, {"VK_RECORDER", "0"},
     // Both rely on catching write faults, which the PS4 platform layer does not do (platform/ps4_vm.c).
@@ -330,8 +330,8 @@ const char *cfg_get(const char *name) {
         for (size_t i = 0; i < sizeof DECK / sizeof *DECK; i++)
             if (!strcasecmp(DECK[i].key, name + PREFIX_LEN)) return DECK[i].value;
     if (p == PROFILE_PS4)
-        for (size_t i = 0; i < sizeof PS4 / sizeof *PS4; i++)
-            if (!strcasecmp(PS4[i].key, name + PREFIX_LEN)) return PS4[i].value;
+        for (size_t i = 0; i < sizeof PS4_PROFILE / sizeof *PS4_PROFILE; i++)
+            if (!strcasecmp(PS4_PROFILE[i].key, name + PREFIX_LEN)) return PS4_PROFILE[i].value;
     return NULL;
 }
 
