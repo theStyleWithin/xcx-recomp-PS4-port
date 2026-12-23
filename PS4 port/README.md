@@ -9,7 +9,7 @@ Work on running XCX Recomp on a base PS4. **Nothing has run on a console yet.**
 | Game code (converted from your own game files; never committed) | compiles for the PS4's processor |
 | `ps4` settings profile (`runtime/cfg.c`) | starting values, not measured |
 | Platform layer (`runtime/platform/ps4.c`, `ps4_vm.c`, `ps4_vm_os.c`) | compiles; only the memory bookkeeping is tested, on Linux (`tests/ps4_vm_test.c`) |
-| Shaders translated ahead of time | not started: without them the game is not expected to draw its graphics |
+| Shaders translated ahead of time (`tools/prepare_ps4_shaders.py`) | translated on a PC from the shader files of another install and packaged; only those shaders, never run on a PS4 |
 | Vulkan (`runtime/platform/ps4_vk_loader.c`) | calls forwarded to the linked-in driver; not run |
 | Controller, audio, window (`runtime/platform/ps4_sdl.c`) | the 75 SDL3 functions the runtime uses; tested on a PC, not run on a PS4 |
 | Build and package (`tools/build_ps4.py`) | builds an installable package; never started on a console |
@@ -33,6 +33,22 @@ python3 tools/build_ps4.py --generated generated/upd --game GAME --ps4-kit PS4KI
 `--icon FILE` puts your own 512x512 PNG on the home screen.
 
 The package is written to `build/ps4/pkg`. It holds your game's converted code and `exefs`: keep it to yourself.
+
+## Shaders
+
+The console cannot run the shader translator. Translate on a Linux PC (needs the .NET 10 SDK), from the shader files a
+PC or Steam Deck install holds, and give the result to the build with `--shaders`:
+
+```bash
+python3 tools/build_xlate.py
+```
+
+```bash
+python3 tools/prepare_ps4_shaders.py --out build/ps4-shaders --programs shader-programs.bin --answers seed-answers.bin --answers shader-answers.bin
+```
+
+A shader that is not among them is not drawn. The game's log prints the translator identity it looks shaders up under;
+it has to be the one the preparation printed.
 
 ## Installing and first start
 

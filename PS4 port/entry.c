@@ -1,6 +1,8 @@
 // The PS4 build's entry. The desktop builds give the main thread 16 MiB of stack (tools/build_game.py); here the game
 // (runtime/main.c, built with main renamed) starts on a thread of that size.
 #include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <arpa/inet.h>
 
 int xcx_main(int argc, char **argv);
@@ -13,7 +15,22 @@ static void *run(void *arg) {
     return NULL;
 }
 
+// Shaders translated on a PC (tools/prepare_ps4_shaders.py) and packaged with the game: the cache is read from the
+// package, under the identity of the translator that made it. Settings the player gave win.
+static void packaged_shaders(void) {
+    char id[65];
+    FILE *f = fopen("/app0/shader-cache/translator.id", "r");
+    if (!f) return;
+    if (fread(id, 1, 64, f) == 64) {
+        id[64] = 0;
+        setenv("XCX_XLATE_ID", id, 0);
+        setenv("XCX_SHADER_CACHE", "/app0/shader-cache", 0);
+    }
+    fclose(f);
+}
+
 int main(int argc, char **argv) {
+    packaged_shaders();
     struct Start s = {argc, argv, 1};
     pthread_attr_t attr;
     pthread_t t;
